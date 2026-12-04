@@ -7,10 +7,8 @@ import {
   HelpCircle,
   QrCode,
   RotateCcw,
-  Volume2,
 } from 'lucide-react';
 import { InteractiveLesson, Language, LearningProgressState } from '../types';
-import { speakText, stopSpeaking } from '../utils/speech';
 
 interface InteractiveLessonRunnerProps {
   lessons: InteractiveLesson[];
@@ -48,14 +46,7 @@ export const InteractiveLessonRunner: React.FC<InteractiveLessonRunnerProps> = (
     setJustCompleted(false);
   }, [activeLesson.id, onLessonStart]);
 
-  useEffect(() => {
-    return () => {
-      stopSpeaking();
-    };
-  }, []);
-
   const handleSelectLesson = (id: string) => {
-    stopSpeaking();
     setSelectedLessonId(id);
     setStepIndex(0);
     setShowSimpler(false);
@@ -63,7 +54,6 @@ export const InteractiveLessonRunner: React.FC<InteractiveLessonRunnerProps> = (
   };
 
   const handleNextStep = () => {
-    stopSpeaking();
     if (!isLastStep) {
       setStepIndex((prev) => prev + 1);
       setShowSimpler(false);
@@ -71,7 +61,6 @@ export const InteractiveLessonRunner: React.FC<InteractiveLessonRunnerProps> = (
   };
 
   const handlePrevStep = () => {
-    stopSpeaking();
     if (stepIndex > 0) {
       setStepIndex((prev) => prev - 1);
       setShowSimpler(false);
@@ -79,7 +68,6 @@ export const InteractiveLessonRunner: React.FC<InteractiveLessonRunnerProps> = (
   };
 
   const handleMarkUnderstood = () => {
-    stopSpeaking();
     onLessonComplete(activeLesson.id);
     setJustCompleted(true);
   };
@@ -300,20 +288,6 @@ export const InteractiveLessonRunner: React.FC<InteractiveLessonRunnerProps> = (
                 {activeLesson.title[language]}
               </h2>
             </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                speakText(
-                  `${currentStep.title[language]}. ${currentStep.instruction[language]}`,
-                  language
-                )
-              }
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 text-[#0F294A] text-sm font-bold cursor-pointer min-h-[44px]"
-            >
-              <Volume2 className="w-4 h-4 text-[#15803D]" />
-              <span>{language === 'kk' ? 'Тыңдау' : 'Озвучить'}</span>
-            </button>
           </div>
 
           <div className="space-y-4">

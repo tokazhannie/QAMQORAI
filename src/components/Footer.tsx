@@ -90,9 +90,16 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('rights')}
-                className="text-left text-slate-700 hover:text-[#15803D] font-medium cursor-pointer col-span-2"
+                className="text-left text-slate-700 hover:text-[#15803D] font-medium cursor-pointer"
               >
                 {language === 'kk' ? 'Құқықтарым мен жеңілдіктерім' : 'Мои права и льготы'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('care-map')}
+                className="text-left text-slate-700 hover:text-[#15803D] font-medium cursor-pointer"
+              >
+                {language === 'kk' ? 'Қамқорлық картасы' : 'Карта заботы'}
               </button>
             </div>
           </div>

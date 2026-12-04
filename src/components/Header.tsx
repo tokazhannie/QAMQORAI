@@ -19,7 +19,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'home', kk: 'Басты бет', ru: 'Главная' },
     { id: 'kaspi', kk: 'Kaspi және қызметтер', ru: 'Kaspi и сервисы' },
     { id: 'scam', kk: 'Алаяқтардан қорғану', ru: 'Защита от мошенников' },
-    { id: 'videos', kk: 'Бейнесабақтар', ru: 'Видеоуроки' },
+    { id: 'rights', kk: 'Құқықтарым және жеңілдіктерім', ru: 'Мои права и льготы' },
     { id: 'learning', kk: 'Менің оқуым', ru: 'Мое обучение' },
   ];
 
@@ -27,7 +27,8 @@ export const Header: React.FC<HeaderProps> = ({
     activeSection === 'kaspi' ||
     activeSection === 'egov' ||
     activeSection === 'health' ||
-    activeSection === 'smartphone';
+    activeSection === 'smartphone' ||
+    activeSection === 'care-map';
 
   const handleSelect = (id: PageSection) => {
     onNavigate(id);
@@ -36,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="bg-white border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4 xl:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
@@ -49,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label={language === 'kk' ? 'Негізгі мәзір' : 'Главное меню'}
-          className="hidden lg:flex items-center gap-6"
+          className="hidden lg:flex items-center gap-4 xl:gap-6"
         >
           {navItems.map((item) => {
             const active =
@@ -139,10 +140,10 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleSelect('rights')}
+              onClick={() => handleSelect('care-map')}
               className="px-3 py-3 rounded-xl bg-[#EFF6FF] text-[#0F294A] font-semibold text-sm cursor-pointer min-h-[44px]"
             >
-              {language === 'kk' ? 'Құқықтарым мен жеңілдіктерім' : 'Мои права и льготы'}
+              {language === 'kk' ? 'Қамқорлық картасы' : 'Карта заботы'}
             </button>
           </div>
         </div>

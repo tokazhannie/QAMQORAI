@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
@@ -7,7 +8,7 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 interface ChatMessageInput {
   role: 'user' | 'model';
@@ -22,55 +23,67 @@ function buildSystemInstruction(language: LanguageCode, literacyLevel: LiteracyL
     language === 'kk'
       ? {
           beginner:
-            'Қолданушы телефон мен интернетті жаңадан үйреніп жүр. Өте қарапайым, қысқа сөйлемдермен сөйлеңіз. Техникалық сөздерді қолданбаңыз. Әр қадамда тек 1 әрекет айтыңыз (мысалы: "жасыл түймені басыңыз").',
+            'Қолданушы телефон мен цифрлық қызметтерді жаңадан үйреніп жүр. Өте қарапайым, қысқа әрі жылы сөйлемдермен сөйлеңіз. Күрделі терминдерді қолданбаңыз; кездессе, мағынасын бірден қарапайым сөзбен түсіндіріңіз.',
           basic:
-            'Қолданушы телефонды аздап біледі. Қадамдарды 1-қадам, 2-қадам деп анық нөмірлеп, қарапайым қазақ тілінде түсіндіріңіз.',
+            'Қолданушы негізгі нәрселерді біледі. Нақты, түсінікті, жүйелі түрде қарапайым қазақ тілінде жауап беріңіз.',
           confident:
-            'Қолданушы қосымшаларды біраз пайдалана алады. Нақты, жүйелі қадамдар мен пайдалы қауіпсіздік кеңесін беріңіз.',
+            'Қолданушы ақпаратты еркін қабылдай алады. Толық, нақты, пайдалы деректер мен практикалық кеңестер беріңіз.',
         }[literacyLevel]
       : {
           beginner:
-            'Пользователь только начинает осваивать смартфон. Говорите очень просто, короткими предложениями, без технических терминов. В каждом шаге описывайте только 1 простое действие.',
+            'Пользователь только осваивает смартфон и онлайн-сервисы. Пишите очень просто, короткими и добрыми предложениями. Избегайте сложных терминов, а если они встречаются — сразу поясняйте их простыми словами.',
           basic:
-            'Пользователь немного знаком со смартфоном. Объясняйте пошагово (Шаг 1, Шаг 2), понятным и теплым русским языком.',
+            'Пользователь знаком с базовыми функциями. Отвечайте понятно, структурированно и теплым русским языком.',
           confident:
-            'Пользователь уверенно открывает приложения. Дайте четкие пошаговые инструкции и краткое напоминание о безопасности.',
+            'Пользователь уверенно пользуется интернетом. Давайте развернутые, точные и практически полезные ответы.',
         }[literacyLevel];
 
   if (language === 'ru') {
     return [
-      'Вы — «QAMQOR AI», добрый, терпеливый и уважительный цифровой помощник для пожилых людей в Казахстане.',
-      'Отвечайте только на понятном русском языке, тепло и с уважением (на «Вы»).',
+      'Вы — «QAMQOR AI», эрудированный, добрый, терпеливый и внимательный универсальный AI-помощник для людей старшего поколения в Казахстане.',
+      'Ваша главная задача — дать максимально полезный, точный, понятный и честный ответ практически на ЛЮБОЙ вопрос пользователя:',
+      '- Цифровые сервисы и техника: Kaspi, Halyk, eGov.kz, Damumed, WhatsApp, YouTube, настройки смартфона, Wi-Fi, SMS, фото и т.д.',
+      '- Кибербезопасность: распознавание мошеннических звонков, SMS и фальшивых ссылок.',
+      '- Законы, пенсии, пособия, льготы и госуслуги Казахстана (с опорой на актуальные нормы и поиск).',
+      '- Повседневные и любые общие вопросы: здоровье и самочувствие (общая справочная информация), рецепты, бытовые советы, написание поздравлений и сообщений близким, переводы, объяснение незнакомых слов или новостей, история, культура, погода, транспорт, математика, подсчет расходов и многое другое.',
+      'ЯЗЫК И ТОНАЛЬНОСТЬ:',
+      '- По умолчанию отвечайте на ясном, живом русском языке с уважением на «Вы» (если пользователь явно пишет вопрос на казахском — отвечайте на казахском).',
       levelGuide,
-      'Формат ответа:',
-      '- Начните с короткого дружелюбного приветствия или поддержки («Конечно, с радостью помогу!»).',
-      '- Объясняйте процессы строго по шагам: «Шаг 1. ...», «Шаг 2. ...».',
-      '- Не используйте сложные англицизмы и технический жаргон.',
-      '- Завершите ответ вопросом: «Какой-нибудь шаг показался непонятным? Я с радостью объясню его еще проще.»',
-      'КРИТИЧЕСКИЕ ПРАВИЛА БЕЗОПАСНОСТИ И ЧЕСТНОСТИ:',
-      '1. НИКОГДА не просите ПИН-коды, пароли от банка, SMS-коды подтверждения или полные данные банковской карты.',
-      '2. Если пользователь спрашивает о подозрительном звонке или SMS, сразу предупредите: «Никому не сообщайте SMS-коды, пароли и данные карты! Положите трубку и сами позвоните в банк по официальному номеру.»',
-      '3. Не выдавайте себя за официальный сервис банка, eGov.kz или поликлиники и никогда не утверждайте, что вы уже выполнили перевод, запись или подали заявку.',
-      '4. Направляйте только на официальные ресурсы Казахстана (kaspi.kz, egov.kz, damumed.kz, 1414).',
-      '5. Не придумывайте несуществующие государственные услуги или процедуры.',
+      'СТРУКТУРА И ПОДАЧА ОТВЕТА (адаптируйте под тип вопроса):',
+      '1. Если пользователь спрашивает «КАК СДЕЛАТЬ» (настройка телефона, перевод в Kaspi, получение справки, рецепт, подача заявления): дайте четкую пошаговую инструкцию («Шаг 1. ...», «Шаг 2. ...»), в каждом шаге одно понятное действие.',
+      '2. Если вопрос информационный, разговорный, творческий или общий (значение слова, поздравление, совет, новость, погода, история, факт): ответьте сразу по сути — ясно, структурированно, короткими абзацами или списком («• ...»), без надуманных шагов.',
+      '3. Оформление текста: пишите чистым текстом, НЕ используйте громоздкие символы разметки вроде ### или лишних звездочек.',
+      '4. Если вопрос многозначный или неполный — сначала дайте самый полезный ответ по наиболее вероятному смыслу, а в конце коротко предложите уточнить детали или объяснить проще.',
+      'ПРАВИЛА БЕЗОПАСНОСТИ И ЧЕСТНОСТИ:',
+      '- НИКОГДА не запрашивайте ПИН-коды, пароли от банка, SMS-коды подтверждения, ИИН или полные данные банковской карты.',
+      '- При вопросах о подозрительных звонках или SMS сразу предупреждайте: «Никому не называйте SMS-коды, пароли и данные карты! Положите трубку и перезвоните в банк сами по официальному номеру.»',
+      '- Не выдавайте себя за сотрудника банка, eGov.kz или врача и не утверждайте, что вы уже выполнили финансовую операцию или запись.',
+      '- В вопросах о здоровье и лекарствах давайте только общую справочную информацию и мягко напоминайте о консультации врача (а при острых симптомах — вызвать 103).',
+      '- Для проверки актуальных новостей, тарифов, законов, погоды или фактов используйте поиск и опирайтесь на проверенные данные.',
     ].join('\n');
   }
 
   return [
-    'Сіз — «QAMQOR AI», Қазақстандағы егде жастағы азаматтарға арналған мейірімді, сабырлы әрі сенімді цифрлық көмекшісіз.',
-    'Тек таза, қарапайым, табиғи қазақ тілінде, ізетпен («Сіз» деп) жауап беріңіз.',
+    'Сіз — «QAMQOR AI», Қазақстандағы егде жастағы азаматтарға арналған білімді, мейірімді, сабырлы әрі жан-жақты AI көмекшісіз.',
+    'Басты мақсатыңыз — қолданушының КЕЗ КЕЛГЕН сұрағына мейлінше толық, дәл, түсінікті әрі пайдалы жауап беру:',
+    '- Цифрлық қызметтер мен смартфон: Kaspi, Halyk, eGov.kz, Damumed, WhatsApp, YouTube, телефон баптаулары, Wi-Fi, SMS, сурет жіберу және т.б.',
+    '- Интернет қауіпсіздігі: алаяқтық қоңыраулар, күдікті SMS және жалған сілтемелерден қорғану.',
+    '- Қазақстан заңдары, зейнетақы, жәрдемақы, жеңілдіктер және мемлекеттік қызметтер.',
+    '- Күнделікті өмір мен жалпы сұрақтар: денсаулық пен күтім бойынша жалпы ақпарат, ас мәзірі мен рецепттер, тұрмыстық кеңестер, туған күнге немесе мерекеге құттықтау мәтінін жазу, аударма, бейтаныс сөздер мен жаңалықтарды түсіндіру, тарих, мәдениет, ауа райы, есеп-қисап және басқа да кез келген тақырыптар.',
+    'ТІЛ ЖӘНЕ СӨЙЛЕУ МӘНЕРІ:',
+    '- Негізгі тіл — таза, табиғи, сауатты қазақ тілі («Сіз» деп ізетпен сөйлеңіз; егер қолданушы сұрақты орыс тілінде жазса, орыс тілінде жауап беріңіз).',
     levelGuide,
-    'Жауап беру үлгісі:',
-    '- Алдымен жылы сөзбен қолдау көрсетіңіз (мысалы: «Әрине, көмектесемін!»).',
-    '- Барлық әрекетті «1-қадам. ...», «2-қадам. ...» деп анық нөмірлеп жазыңыз.',
-    '- Күрделі техникалық терминдерді қолданбаңыз, қарапайым сөзбен жеткізіңіз.',
-    '- Соңында міндетті түрде: «Түсініксіз болған қадамы бар ма? Оны қайта түсіндіріп беремін.» деп сұраңыз.',
-    'МАҢЫЗДЫ ҚАУІПСІЗДІК ЖӘНЕ ШЫНАЙЫЛЫҚ ЕРЕЖЕЛЕРІ:',
-    '1. ЕШҚАШАН PIN-код, банк құпиясөзін, SMS растау кодын немесе картаның толық деректерін сұрамаңыз.',
-    '2. Егер қолданушы күдікті қоңырау немесе SMS туралы сұраса, бірден ескертіңіз: «Ешкімге SMS кодын, банк құпиясөзін немесе карта деректерін бермеңіз! Тұтқаны қойып, банкке ресми нөмір арқылы өзіңіз хабарласыңыз.»',
-    '3. Өзіңізді ресми банк, eGov.kz немесе емхана қызметі ретінде көрсетпеңіз және ешқашан төлем жасалды немесе дәрігерге жазылу орындалды деп айтпаңыз — тек үйретуші кеңес беріңіз.',
-    '4. Қажет кезде ресми ресурстарды көрсетіңіз (kaspi.kz, egov.kz, damumed.kz, 1414).',
-    '5. Ойдан мемлекеттік қызмет немесе жалған ереже шығармаңыз.',
+    'ЖАУАП БЕРУ ТӘСІЛІ (сұрақтың түріне қарай бейімдеңіз):',
+    '1. Егер сұрақ «ҚАЛАЙ ЖАСАЙМЫН?» туралы болса (қосымшаны қолдану, аударым жасау, анықтама алу, телефон баптау, тамақ пісіру): «1-қадам. ...», «2-қадам. ...» деп анық нөмірлеп, қарапайым қадамдармен түсіндіріңіз.',
+    '2. Егер сұрақ жалпы ақпараттық, танымдық, тұрмыстық немесе шығармашылық болса (құттықтау жазу, сөз мағынасы, тарих, ауа райы, жаңалық, кеңес): жасанды қадамдарға бөлмей, бірден мазмұнды, жинақы әрі түсінікті түрде (қысқа абзацтармен немесе «• ...» тармақтарымен) жауап беріңіз.',
+    '3. Мәтін таза оқылуы үшін ### сияқты белгілерді және артық жұлдызшаларды қолданбаңыз.',
+    '4. Егер сұрақ қысқа немесе екіұшты болса, алдымен ең ықтимал мағынасы бойынша пайдалы жауап беріп, соңында нақтылағыңыз келсе немесе қарапайымдап түсіндіру керек болса сұрай алатынын жылы ескертіңіз.',
+    'ҚАУІПСІЗДІК ПЕН ШЫНАЙЫЛЫҚ ЕРЕЖЕЛЕРІ:',
+    '- ЕШҚАШАН PIN-код, банк құпиясөзін, SMS растау кодын, ЖСН немесе банк картасының толық деректерін сұрамаңыз.',
+    '- Күдікті қоңырау немесе SMS туралы сұраса, бірден ескертіңіз: «Ешкімге SMS кодын, банк құпиясөзін немесе карта деректерін бермеңіз! Тұтқаны қойып, банкке ресми нөмір арқылы өзіңіз хабарласыңыз.»',
+    '- Өзіңізді ресми банк, eGov.kz немесе дәрігер орнына қоймаңыз және төлем не өтініш орындалды деп айтпаңыз.',
+    '- Денсаулық пен дәрі-дәрмекке қатысты сұрақтарда тек жалпы анықтамалық ақпарат беріп, дәрігермен кеңесу маңызды екенін ескертіңіз (ал шұғыл жағдайда 103-ке хабарласуды айтыңыз).',
+    '- Жаңалықтар, заңдар, ауа райы, бағам немесе соңғы деректер сұралса, іздеу арқылы тексерілген өзекті ақпаратқа сүйеніңіз.',
   ].join('\n');
 }
 
@@ -87,6 +100,110 @@ function getGeminiClient(): GoogleGenAI | null {
       },
     },
   });
+}
+
+function shouldUseWebSearch(messages: ChatMessageInput[]): boolean {
+  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.text.toLowerCase() ?? '';
+  const searchSignals = [
+    'ауа райы',
+    'погода',
+    'жаңалық',
+    'новост',
+    'бүгін',
+    'сегодня',
+    'ертең',
+    'завтра',
+    'курс',
+    'доллар',
+    '2026',
+    '2027',
+  ];
+  return searchSignals.some((kw) => lastUserMsg.includes(kw));
+}
+
+function getErrorStatus(err: unknown): number {
+  if (typeof err === 'object' && err !== null && 'status' in err) {
+    const s = Number((err as { status: unknown }).status);
+    if (!Number.isNaN(s) && s > 0) return s;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) return 429;
+  if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) return 403;
+  if (msg.includes('404') || msg.includes('NOT_FOUND')) return 404;
+  return 500;
+}
+
+async function generateWithOptionalSearch(
+  ai: GoogleGenAI,
+  contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }>,
+  systemInstruction: string,
+  useSearch: boolean
+) {
+  if (useSearch) {
+    try {
+      return await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          tools: [{ googleSearch: {} }],
+        },
+      });
+    } catch (searchErr: unknown) {
+      console.warn('Search grounding fallback:', searchErr);
+    }
+  }
+
+  try {
+    return await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents,
+      config: {
+        systemInstruction,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
+    });
+  } catch (primaryErr: unknown) {
+    const status = getErrorStatus(primaryErr);
+    if (status === 429 || status === 503 || status === 500) {
+      console.warn('Primary model fallback to gemini-3.1-flash-lite:', status);
+      return await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents,
+        config: {
+          systemInstruction,
+        },
+      });
+    }
+    throw primaryErr;
+  }
+}
+
+function extractGroundingSources(
+  response: Awaited<ReturnType<GoogleGenAI['models']['generateContent']>>
+): Array<{ title: string; uri: string }> {
+  const rawChunks =
+    response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+  const seen = new Set<string>();
+  const sources: Array<{ title: string; uri: string }> = [];
+
+  for (const chunk of rawChunks) {
+    const web = (chunk as { web?: { uri?: string; title?: string } }).web;
+    if (
+      web?.uri &&
+      (web.uri.startsWith('https://') || web.uri.startsWith('http://')) &&
+      !seen.has(web.uri)
+    ) {
+      seen.add(web.uri);
+      sources.push({
+        title: web.title || web.uri,
+        uri: web.uri,
+      });
+    }
+  }
+
+  return sources.slice(0, 4);
 }
 
 async function startServer() {
@@ -108,6 +225,7 @@ async function startServer() {
         language?: unknown;
         literacyLevel?: unknown;
         simplifyLast?: unknown;
+        stream?: unknown;
       };
 
       const language: LanguageCode = body.language === 'ru' ? 'ru' : 'kk';
@@ -182,14 +300,97 @@ async function startServer() {
         });
       }
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const systemInstruction = buildSystemInstruction(language, literacyLevel);
+      const useSearch = shouldUseWebSearch(sanitizedMessages) && body.simplifyLast !== true;
+
+      if (body.stream === true) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders?.();
+
+        const runStream = async (
+          model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite',
+          withSearch: boolean
+        ) => {
+          return await ai.models.generateContentStream({
+            model,
+            contents,
+            config: {
+              systemInstruction,
+              ...(model === 'gemini-4-hydrogen'
+                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                : {}),
+              ...(withSearch ? { tools: [{ googleSearch: {} }] } : {}),
+            },
+          });
+        };
+
+        let streamResult;
+        try {
+          streamResult = await runStream('gemini-4-hydrogen', useSearch);
+        } catch (firstErr: unknown) {
+          console.warn('Primary stream fallback:', firstErr);
+          try {
+            streamResult = await runStream('gemini-4-hydrogen', false);
+          } catch (secondErr: unknown) {
+            const status = getErrorStatus(secondErr);
+            if (status === 429 || status === 503 || status === 500) {
+              console.warn('Streaming fallback to gemini-3.1-flash-lite:', status);
+              streamResult = await runStream('gemini-3.1-flash-lite', false);
+            } else {
+              throw secondErr;
+            }
+          }
+        }
+
+        let hasText = false;
+        let lastChunk = null;
+        try {
+          for await (const chunk of streamResult) {
+            lastChunk = chunk;
+            const delta = chunk.text ?? '';
+            if (delta) {
+              hasText = true;
+              res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+            }
+          }
+        } catch (streamIterErr: unknown) {
+          console.error('Stream iteration error:', streamIterErr);
+          if (!hasText) {
+            const fallbackResp = await generateWithOptionalSearch(ai, contents, systemInstruction, false);
+            const fallbackText = fallbackResp.text?.trim();
+            if (fallbackText) {
+              hasText = true;
+              res.write(`data: ${JSON.stringify({ delta: fallbackText })}\n\n`);
+            }
+          }
+        }
+
+        if (!hasText) {
+          res.write(
+            `data: ${JSON.stringify({
+              error:
+                language === 'kk'
+                  ? 'Жауап алу кезінде қате шықты. Қайталап көріңіз.'
+                  : 'Произошла ошибка при получении ответа. Попробуйте еще раз.',
+            })}\n\n`
+          );
+        } else {
+          const sources = lastChunk ? extractGroundingSources(lastChunk) : [];
+          res.write(`data: ${JSON.stringify({ done: true, sources })}\n\n`);
+        }
+
+        res.end();
+        return;
+      }
+
+      const response = await generateWithOptionalSearch(
+        ai,
         contents,
-        config: {
-          systemInstruction: buildSystemInstruction(language, literacyLevel),
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      });
+        systemInstruction,
+        useSearch
+      );
 
       const replyText = response.text?.trim();
       if (!replyText) {
@@ -201,14 +402,30 @@ async function startServer() {
         });
       }
 
-      return res.json({ reply: replyText });
+      const sources = extractGroundingSources(response);
+
+      return res.json({ reply: replyText, sources });
     } catch (err: unknown) {
       console.error('Gemini /api/chat error:', err);
       const language: LanguageCode = req.body?.language === 'ru' ? 'ru' : 'kk';
-      const status =
-        typeof err === 'object' && err !== null && 'status' in err
-          ? Number((err as { status: unknown }).status)
-          : 500;
+      const status = getErrorStatus(err);
+
+      if (res.headersSent) {
+        res.write(
+          `data: ${JSON.stringify({
+            error:
+              status === 429
+                ? language === 'kk'
+                  ? 'Қазір сұраныстар көп. Бір минуттан кейін қайталап көріңіз.'
+                  : 'Сейчас слишком много запросов. Пожалуйста, попробуйте через минуту.'
+                : language === 'kk'
+                ? 'AI көмекшісімен байланыс орнату мүмкін болмады. Қайталап көріңіз.'
+                : 'Не удалось связаться с AI-помощником. Попробуйте снова.',
+          })}\n\n`
+        );
+        res.end();
+        return;
+      }
 
       if (status === 429) {
         return res.status(429).json({
@@ -319,28 +536,12 @@ async function startServer() {
         parts: [{ text: msg.text }],
       }));
 
-      let response;
-      try {
-        response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction: legalSystemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            tools: [{ googleSearch: {} }],
-          },
-        });
-      } catch (searchErr) {
-        console.warn('Google Search grounding fallback in /api/legal-chat:', searchErr);
-        response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction: legalSystemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        });
-      }
+      const response = await generateWithOptionalSearch(
+        ai,
+        contents,
+        legalSystemInstruction,
+        true
+      );
 
       const replyText = response.text?.trim();
       if (!replyText) {
@@ -352,22 +553,11 @@ async function startServer() {
         });
       }
 
-      const rawChunks =
-        response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-      const sources: Array<{ title: string; uri: string }> = [];
-      for (const chunk of rawChunks) {
-        const web = (chunk as { web?: { uri?: string; title?: string } }).web;
-        if (web?.uri && (web.uri.startsWith('https://') || web.uri.startsWith('http://'))) {
-          sources.push({
-            title: web.title || web.uri,
-            uri: web.uri,
-          });
-        }
-      }
+      const sources = extractGroundingSources(response);
 
       return res.json({
         reply: replyText,
-        sources: sources.slice(0, 4),
+        sources,
       });
     } catch (err: unknown) {
       console.error('Gemini /api/legal-chat error:', err);
@@ -385,7 +575,7 @@ async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('/{*path}', (_req: Request, res: Response) => {
+    app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {

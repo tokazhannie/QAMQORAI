@@ -2,19 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bot,
+  ExternalLink,
   Loader2,
   RefreshCw,
+  RotateCcw,
   Send,
   ShieldAlert,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { ChatMessage, Language, LiteracyLevel, PageSection } from '../types';
-import {
-  isSpeechSynthesisSupported,
-  speakText,
-  stopSpeaking,
-} from '../utils/speech';
 
 interface AiAssistantSectionProps {
   language: Language;
@@ -54,7 +49,39 @@ const EXAMPLE_QUESTIONS = [
     kk: 'Телефондағы қаріпті қалай үлкейтемін?',
     ru: 'Как увеличить шрифт на телефоне?',
   },
+  {
+    kk: 'Немереме туған күнге жылы тілек жазып берші',
+    ru: 'Помогите написать теплое поздравление внуку на день рождения',
+  },
+  {
+    kk: 'Бүгінгі ауа райы мен 2026 жылғы зейнетақы жаңалықтары қандай?',
+    ru: 'Какая сегодня погода и какие новости по пенсиям в 2026 году?',
+  },
 ];
+
+function renderFormattedText(raw: string): React.ReactNode {
+  const cleaned = raw.replace(/^#{1,6}\s+/gm, '');
+  const lines = cleaned.split('\n');
+
+  return lines.map((line, lineIdx) => {
+    const parts = line.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <React.Fragment key={lineIdx}>
+        {parts.map((part, partIdx) => {
+          if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+            return (
+              <strong key={partIdx} className="font-bold text-[#0F294A]">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          return <React.Fragment key={partIdx}>{part}</React.Fragment>;
+        })}
+        {lineIdx < lines.length - 1 && <br />}
+      </React.Fragment>
+    );
+  });
+}
 
 export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
   language,
@@ -69,8 +96,8 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
     role: 'model',
     text:
       lang === 'kk'
-        ? 'Сәлеметсіз бе! Мен — QAMQOR AI көмекшісімін. Маған кез келген сұрағыңызды қарапайым тілде жазыңыз. Мен бәрін қадамдап түсіндіріп беремін.'
-        : 'Здравствуйте! Я — помощник QAMQOR AI. Напишите любой вопрос простыми словами, и я объясню всё по шагам.',
+        ? 'Сәлеметсіз бе! Мен — QAMQOR AI көмекшісімін. Телефон, Kaspi, eGov, дәрігерге жазылу, заң мен жеңілдіктер, денсаулық, ауа райы немесе күнделікті өмірге қатысты кез келген сұрағыңызды жаза беріңіз — түсінікті әрі толық жауап беремін.'
+        : 'Здравствуйте! Я — помощник QAMQOR AI. Пишите любой вопрос: о телефоне, Kaspi, eGov, записи к врачу, законах, здоровье, погоде или повседневных делах — я отвечу понятно и подробно.',
     timestamp: Date.now(),
   });
 
@@ -79,11 +106,11 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isWaitingFirstToken, setIsWaitingFirstToken] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
-  const [voiceNote, setVoiceNote] = useState<string | null>(null);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const conversationCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMessages((prev) => {
@@ -95,22 +122,14 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
   }, [language]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, isLoading]);
-
-  useEffect(() => {
-    return () => {
-      stopSpeaking();
-    };
-  }, []);
 
   const sendMessage = async (textToSend: string, simplifyLast = false) => {
     const trimmed = textToSend.trim();
-    if (!trimmed && !simplifyLast) return;
+    if ((!trimmed && !simplifyLast) || isLoading) return;
 
     setErrorMessage(null);
-    stopSpeaking();
-    setSpeakingMessageId(null);
 
     let updatedMessages = messages;
     if (!simplifyLast) {
@@ -125,7 +144,15 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
       setInput('');
     }
 
+    conversationCardRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+
     setIsLoading(true);
+    setIsWaitingFirstToken(true);
+    const botId = `m-${Date.now()}`;
+
     try {
       const payloadMessages = updatedMessages
         .filter((m) => m.id !== 'welcome')
@@ -139,28 +166,127 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
           language,
           literacyLevel,
           simplifyLast,
+          stream: true,
         }),
       });
 
-      const data = (await res.json()) as { reply?: string; error?: string };
+      const contentType = res.headers.get('content-type') || '';
 
-      if (!res.ok || !data.reply) {
-        setErrorMessage(
-          data.error ||
-            (language === 'kk'
-              ? 'AI көмекшісі уақытша жауап бере алмады. Бірақ барлық оқу бөлімдері ашық.'
-              : 'AI-помощник временно недоступен. Но все учебные разделы полностью работают.')
-        );
+      if (!res.ok || !contentType.includes('text/event-stream') || !res.body) {
+        let errorText =
+          language === 'kk'
+            ? 'AI көмекшісі уақытша жауап бере алмады. Бірақ барлық оқу бөлімдері ашық.'
+            : 'AI-помощник временно недоступен. Но все учебные разделы полностью работают.';
+        try {
+          const data = (await res.json()) as {
+            reply?: string;
+            sources?: Array<{ title: string; uri: string }>;
+            error?: string;
+          };
+          if (res.ok && data.reply) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: botId,
+                role: 'model',
+                text: data.reply!,
+                sources: data.sources,
+                timestamp: Date.now(),
+              },
+            ]);
+            return;
+          }
+          if (data.error) errorText = data.error;
+        } catch {
+          // ignore non-JSON parse failure
+        }
+        setErrorMessage(errorText);
         return;
       }
 
-      const botMsg: ChatMessage = {
-        id: `m-${Date.now()}`,
-        role: 'model',
-        text: data.reply,
-        timestamp: Date.now(),
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let accumulatedText = '';
+      let addedMessage = false;
+
+      const processLine = (line: string) => {
+        if (!line.startsWith('data:')) return;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) return;
+
+        let parsed: {
+          delta?: string;
+          done?: boolean;
+          sources?: Array<{ title: string; uri: string }>;
+          error?: string;
+        };
+        try {
+          parsed = JSON.parse(jsonStr);
+        } catch {
+          return;
+        }
+
+        if (parsed.error) {
+          setErrorMessage(parsed.error);
+          return;
+        }
+
+        if (parsed.delta) {
+          accumulatedText += parsed.delta;
+          if (!addedMessage) {
+            addedMessage = true;
+            setIsWaitingFirstToken(false);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: botId,
+                role: 'model',
+                text: accumulatedText,
+                timestamp: Date.now(),
+              },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botId ? { ...m, text: accumulatedText } : m
+              )
+            );
+          }
+        }
+
+        if (parsed.done && parsed.sources && parsed.sources.length > 0) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId ? { ...m, sources: parsed.sources } : m
+            )
+          );
+        }
       };
-      setMessages((prev) => [...prev, botMsg]);
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) {
+          processLine(line.trim());
+        }
+      }
+
+      if (buffer.trim()) {
+        processLine(buffer.trim());
+      }
+
+      if (!addedMessage) {
+        setErrorMessage((prev) =>
+          prev ??
+          (language === 'kk'
+            ? 'Жауап алу кезінде қате шықты. Қайталап көріңіз.'
+            : 'Произошла ошибка при получении ответа. Попробуйте еще раз.')
+        );
+      }
     } catch {
       setErrorMessage(
         language === 'kk'
@@ -169,7 +295,13 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
       );
     } finally {
       setIsLoading(false);
+      setIsWaitingFirstToken(false);
     }
+  };
+
+  const handleResetChat = () => {
+    setErrorMessage(null);
+    setMessages([welcomeMessage(language)]);
   };
 
   useEffect(() => {
@@ -179,24 +311,6 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
       void sendMessage(prompt);
     }
   }, [prefilledPrompt]);
-
-  const handleSpeak = (msg: ChatMessage) => {
-    if (speakingMessageId === msg.id) {
-      stopSpeaking();
-      setSpeakingMessageId(null);
-      return;
-    }
-    if (!isSpeechSynthesisSupported()) {
-      setVoiceNote(
-        language === 'kk'
-          ? 'Бұл құрылғыда дауыстап оқу функциясы қолжетімсіз.'
-          : 'На этом устройстве озвучивание текста недоступно.'
-      );
-      return;
-    }
-    setSpeakingMessageId(msg.id);
-    speakText(msg.text, language, () => setSpeakingMessageId(null));
-  };
 
   const literacyOptions: Array<{ id: LiteracyLevel; kk: string; ru: string }> = [
     { id: 'beginner', kk: 'Жаңадан бастаушы', ru: 'Начинающий' },
@@ -254,32 +368,29 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
         </div>
       </div>
 
-      {/* Example Quick Questions */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-3">
-        <p className="text-sm font-bold text-[#0F294A]">
-          {language === 'kk'
-            ? 'Мысал сұрақтар (басып көріңіз):'
-            : 'Примеры вопросов (нажмите для ответа):'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLE_QUESTIONS.map((q) => (
+      {/* Conversation Area */}
+      <div
+        ref={conversationCardRef}
+        className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-5"
+      >
+        {messages.length > 1 && (
+          <div className="flex justify-end pb-2 border-b border-slate-100">
             <button
-              key={q.kk}
               type="button"
               disabled={isLoading}
-              onClick={() => void sendMessage(q[language])}
-              className="text-left px-4 py-2.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 text-[#0F294A] text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+              onClick={handleResetChat}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 text-[#0F294A] text-sm font-semibold cursor-pointer disabled:opacity-50 min-h-[40px]"
             >
-              {q[language]}
+              <RotateCcw className="w-4 h-4" />
+              <span>
+                {language === 'kk' ? 'Жаңа диалог бастау' : 'Новый диалог'}
+              </span>
             </button>
-          ))}
-        </div>
-      </div>
+          </div>
+        )}
 
-      {/* Conversation Area */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-5">
         <div
-          className="space-y-4 max-h-[520px] overflow-y-auto pr-1"
+          className="space-y-4 max-h-[540px] overflow-y-auto pr-1"
           aria-live="polite"
         >
           {messages.map((msg, idx) => {
@@ -306,49 +417,51 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
                     </div>
                   )}
 
-                  <div className="whitespace-pre-line text-base leading-relaxed">
-                    {msg.text}
+                  <div className="text-base leading-relaxed break-words">
+                    {isUser ? msg.text : renderFormattedText(msg.text)}
                   </div>
 
-                  {!isUser && (
+                  {!isUser && msg.sources && msg.sources.length > 0 && (
+                    <div className="pt-2 border-t border-blue-200/70 space-y-1.5">
+                      <p className="text-xs font-bold text-[#0F294A]">
+                        {language === 'kk'
+                          ? 'Тексерілген дереккөздер:'
+                          : 'Проверенные источники:'}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {msg.sources.map((src, srcIdx) => (
+                          <a
+                            key={srcIdx}
+                            href={src.uri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-[#0F294A] hover:text-[#15803D]"
+                          >
+                            <span className="truncate max-w-[200px]">
+                              {src.title}
+                            </span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {!isUser && isLastModel && !isLoading && (
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-blue-200/70">
                       <button
                         type="button"
-                        onClick={() => handleSpeak(msg)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-[#0F294A] text-sm font-semibold cursor-pointer min-h-[40px]"
+                        disabled={isLoading}
+                        onClick={() => void sendMessage('', true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-[#0F294A] text-sm font-semibold cursor-pointer disabled:opacity-50 min-h-[40px]"
                       >
-                        {speakingMessageId === msg.id ? (
-                          <>
-                            <VolumeX className="w-4 h-4 text-[#B91C1C]" />
-                            <span>
-                              {language === 'kk' ? 'Тоқтату' : 'Остановить'}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <Volume2 className="w-4 h-4 text-[#15803D]" />
-                            <span>
-                              {language === 'kk' ? 'Дауыстап оқу' : 'Озвучить'}
-                            </span>
-                          </>
-                        )}
+                        <RefreshCw className="w-4 h-4 text-[#0F294A]" />
+                        <span>
+                          {language === 'kk'
+                            ? 'Қайта түсіндір (қарапайым)'
+                            : 'Объясни еще проще'}
+                        </span>
                       </button>
-
-                      {isLastModel && (
-                        <button
-                          type="button"
-                          disabled={isLoading}
-                          onClick={() => void sendMessage('', true)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-[#0F294A] text-sm font-semibold cursor-pointer disabled:opacity-50 min-h-[40px]"
-                        >
-                          <RefreshCw className="w-4 h-4 text-[#0F294A]" />
-                          <span>
-                            {language === 'kk'
-                              ? 'Қайта түсіндір (қарапайым)'
-                              : 'Объясни еще проще'}
-                          </span>
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
@@ -356,7 +469,7 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
             );
           })}
 
-          {isLoading && (
+          {isWaitingFirstToken && (
             <div className="flex justify-start">
               <div className="bg-[#EFF6FF] border border-blue-200 rounded-2xl p-4 flex items-center gap-3 text-[#0F294A] font-semibold">
                 <Loader2 className="w-5 h-5 animate-spin text-[#15803D]" />
@@ -372,7 +485,7 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
           <div ref={chatEndRef} />
         </div>
 
-        {/* Error & Voice Notice */}
+        {/* Error Notice */}
         {errorMessage && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 space-y-3">
             <div className="flex items-start gap-3">
@@ -404,12 +517,6 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
                 {language === 'kk' ? 'Алаяқтардан қорғану' : 'Защита от мошенников'}
               </button>
             </div>
-          </div>
-        )}
-
-        {voiceNote && (
-          <div className="bg-[#EFF6FF] border border-blue-200 rounded-2xl p-3.5 text-sm font-semibold text-[#0F294A]">
-            {voiceNote}
           </div>
         )}
 
@@ -446,6 +553,28 @@ export const AiAssistantSection: React.FC<AiAssistantSectionProps> = ({
             <span>{language === 'kk' ? 'Жіберу' : 'Отправить'}</span>
           </button>
         </form>
+      </div>
+
+      {/* Example Quick Questions (placed right below the chat so answers are always visible above) */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-3">
+        <p className="text-sm font-bold text-[#0F294A]">
+          {language === 'kk'
+            ? 'Мысал сұрақтар (басып көріңіз — жауап жоғарыда бірден шығады):'
+            : 'Примеры вопросов (нажмите — ответ сразу появится выше):'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {EXAMPLE_QUESTIONS.map((q) => (
+            <button
+              key={q.kk}
+              type="button"
+              disabled={isLoading}
+              onClick={() => void sendMessage(q[language])}
+              className="text-left px-4 py-2.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 text-[#0F294A] text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+            >
+              {q[language]}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

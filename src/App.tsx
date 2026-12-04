@@ -1,5 +1,6 @@
 import { AccessibilityBar } from './components/AccessibilityBar';
 import { AiAssistantSection } from './components/AiAssistantSection';
+import { CareMapSection } from './components/CareMapSection';
 import { EgovLearningSection } from './components/EgovLearningSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -10,7 +11,6 @@ import { MyLearningSection } from './components/MyLearningSection';
 import { RightsAndBenefitsSection } from './components/RightsAndBenefitsSection';
 import { ScamProtectionSection } from './components/ScamProtectionSection';
 import { SmartphoneSection } from './components/SmartphoneSection';
-import { VideoLibrarySection } from './components/VideoLibrarySection';
 import { EGOV_SERVICES, HEALTH_LESSONS } from './data/egovAndScamData';
 import { KASPI_LESSONS } from './data/kaspiLessons';
 import { SMARTPHONE_LESSONS } from './data/smartphoneLessons';
@@ -134,10 +134,6 @@ export default function App() {
           />
         )}
 
-        {activeSection === 'videos' && (
-          <VideoLibrarySection language={language} />
-        )}
-
         {activeSection === 'learning' && (
           <MyLearningSection
             language={language}
@@ -149,6 +145,10 @@ export default function App() {
 
         {activeSection === 'rights' && (
           <RightsAndBenefitsSection language={language} />
+        )}
+
+        {activeSection === 'care-map' && (
+          <CareMapSection language={language} />
         )}
       </main>
 

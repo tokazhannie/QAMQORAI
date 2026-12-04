@@ -6,7 +6,6 @@ import {
   GraduationCap,
   HeartPulse,
   Landmark,
-  PlayCircle,
   Scale,
   Send,
   ShieldCheck,
@@ -186,11 +185,15 @@ export const HomeSection: React.FC<HomeSectionProps> = ({
 
               <button
                 type="button"
-                onClick={() => onNavigate('videos')}
-                className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-[#EFF6FF] hover:bg-blue-100 text-[#0F294A] border border-blue-200 font-bold text-base transition-colors cursor-pointer min-h-[54px] whitespace-nowrap"
+                onClick={() => onNavigate('rights')}
+                className="inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-[#EFF6FF] hover:bg-blue-100 text-[#0F294A] border border-blue-200 font-bold text-base transition-colors cursor-pointer min-h-[54px] text-center leading-snug"
               >
-                <PlayCircle className="w-5 h-5 shrink-0 text-[#0F294A]" />
-                <span>{language === 'kk' ? 'Бейнесабақтар' : 'Видеоуроки'}</span>
+                <Scale className="w-5 h-5 shrink-0 text-[#0F294A]" />
+                <span>
+                  {language === 'kk'
+                    ? 'Құқықтарым және жеңілдіктерім'
+                    : 'Мои права и льготы'}
+                </span>
               </button>
             </div>
           </div>

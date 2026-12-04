@@ -1,6 +1,6 @@
 {
   "name": "QAMQOR AI",
   "description": "Цифрлық әлемде сіз жалғыз емессіз! Қарт адамдарға смартфон, Kaspi, eGov, онлайн дәрігер және интернет қауіпсіздігін үйрететін ақылды көмекші.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

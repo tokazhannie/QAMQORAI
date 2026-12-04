@@ -13,8 +13,6 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {
   EligibilityRegion,
@@ -24,11 +22,6 @@ import {
   evaluateEligibleBenefits,
 } from '../data/rightsAndBenefitsData';
 import { Language } from '../types';
-import {
-  isSpeechSynthesisSupported,
-  speakText,
-  stopSpeaking,
-} from '../utils/speech';
 
 interface RightsAndBenefitsSectionProps {
   language: Language;
@@ -99,8 +92,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
   const [legalInput, setLegalInput] = useState('');
   const [legalLoading, setLegalLoading] = useState(false);
   const [legalError, setLegalError] = useState<string | null>(null);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   // Tab 4: Interactive Eligibility Finder state
   const [age, setAge] = useState<number>(67);
@@ -126,12 +117,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
       return prev;
     });
   }, [language]);
-
-  useEffect(() => {
-    return () => {
-      stopSpeaking();
-    };
-  }, []);
 
   useEffect(() => {
     if (activeTab === 'advisor') {
@@ -168,8 +153,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
 
     setActiveTab('advisor');
     setLegalError(null);
-    stopSpeaking();
-    setSpeakingId(null);
 
     const userMsg: LegalChatMessage = {
       id: `lu-${Date.now()}`,
@@ -227,24 +210,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
     } finally {
       setLegalLoading(false);
     }
-  };
-
-  const handleSpeak = (id: string, text: string) => {
-    if (speakingId === id) {
-      stopSpeaking();
-      setSpeakingId(null);
-      return;
-    }
-    if (!isSpeechSynthesisSupported()) {
-      setVoiceNotice(
-        language === 'kk'
-          ? 'Бұл құрылғыда дауыстап оқу қолжетімсіз.'
-          : 'Озвучивание текста недоступно на этом устройстве.'
-      );
-      return;
-    }
-    setSpeakingId(id);
-    speakText(text, language, () => setSpeakingId(null));
   };
 
   const subTabs: Array<{
@@ -491,32 +456,10 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
 
             {/* Right Detail Panel */}
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-200">
+              <div className="pb-4 border-b border-slate-200">
                 <h2 className="font-display text-2xl font-bold text-[#0F294A]">
                   {activeTopic.title[language]}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSpeak(
-                      activeTopic.id,
-                      `${activeTopic.title[language]}. ${activeTopic.summary[language]} ${activeTopic.eligibility[language]} ${activeTopic.howToApply[language]}`
-                    )
-                  }
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 text-[#0F294A] text-sm font-bold cursor-pointer min-h-[44px]"
-                >
-                  {speakingId === activeTopic.id ? (
-                    <>
-                      <VolumeX className="w-4 h-4 text-[#B91C1C]" />
-                      <span>{language === 'kk' ? 'Тоқтату' : 'Остановить'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="w-4 h-4 text-[#15803D]" />
-                      <span>{language === 'kk' ? 'Тыңдау' : 'Озвучить'}</span>
-                    </>
-                  )}
-                </button>
               </div>
 
               <div className="bg-[#FAF9F6] border border-slate-200 rounded-2xl p-5 space-y-2">
@@ -848,31 +791,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
                         </div>
                       )}
 
-                      {!isUser && (
-                        <div className="pt-2 border-t border-blue-200/70">
-                          <button
-                            type="button"
-                            onClick={() => handleSpeak(msg.id, msg.text)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-[#0F294A] text-sm font-semibold cursor-pointer min-h-[40px]"
-                          >
-                            {speakingId === msg.id ? (
-                              <>
-                                <VolumeX className="w-4 h-4 text-[#B91C1C]" />
-                                <span>
-                                  {language === 'kk' ? 'Тоқтату' : 'Остановить'}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="w-4 h-4 text-[#15803D]" />
-                                <span>
-                                  {language === 'kk' ? 'Дауыстап оқу' : 'Озвучить'}
-                                </span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
                     </div>
                   </div>
                 );
@@ -900,12 +818,6 @@ export const RightsAndBenefitsSection: React.FC<RightsAndBenefitsSectionProps> =
                 <p className="text-[#B91C1C] font-semibold text-base">
                   {legalError}
                 </p>
-              </div>
-            )}
-
-            {voiceNotice && (
-              <div className="bg-[#EFF6FF] border border-blue-200 rounded-2xl p-3.5 text-sm font-semibold text-[#0F294A]">
-                {voiceNotice}
               </div>
             )}
 

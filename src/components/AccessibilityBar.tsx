@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Type } from 'lucide-react';
+import { Globe, Heart, MapPin, Type } from 'lucide-react';
 import { FontScale, Language, PageSection } from '../types';
 
 interface AccessibilityBarProps {
@@ -37,13 +37,28 @@ export const AccessibilityBar: React.FC<AccessibilityBarProps> = ({
     },
   ];
 
-  const sectionTabs: Array<{ id: PageSection; kk: string; ru: string }> = [
+  const sectionTabs: Array<{
+    id: PageSection;
+    kk: string;
+    ru: string;
+    title?: string;
+    withCareIcon?: boolean;
+  }> = [
     { id: 'kaspi', kk: 'Kaspi', ru: 'Kaspi' },
     { id: 'egov', kk: 'eGov', ru: 'eGov' },
     { id: 'health', kk: 'Дәрігер', ru: 'Врач' },
     { id: 'smartphone', kk: 'Смартфон', ru: 'Смартфон' },
     { id: 'scam', kk: 'Қауіпсіздік', ru: 'Защита' },
-    { id: 'rights', kk: 'Құқықтарым мен жеңілдіктерім', ru: 'Права и льготы' },
+    {
+      id: 'care-map',
+      kk: 'Қамқорлық картасы',
+      ru: 'Карта заботы',
+      title:
+        language === 'kk'
+          ? 'Қарт адамдарға көмек көрсететін ұйымдар мен еріктілерді картадан табыңыз'
+          : 'Найдите на карте организации и волонтёров, помогающих пожилым людям',
+      withCareIcon: true,
+    },
   ];
 
   return (
@@ -57,14 +72,21 @@ export const AccessibilityBar: React.FC<AccessibilityBarProps> = ({
               <button
                 key={tab.id}
                 type="button"
+                title={tab.title}
                 onClick={() => onNavigate(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px] ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer min-h-[40px] ${
                   isActive
                     ? 'bg-[#0F294A] text-white'
                     : 'bg-white text-[#0F294A] border border-blue-200 hover:bg-blue-50'
                 }`}
               >
-                {tab[language]}
+                {tab.withCareIcon && (
+                  <span className="inline-flex items-center gap-0.5 shrink-0">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <Heart className="w-3 h-3 text-rose-500 fill-current" />
+                  </span>
+                )}
+                <span>{tab[language]}</span>
               </button>
             );
           })}

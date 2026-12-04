@@ -12,7 +12,7 @@ export type PageSection =
   | 'health'
   | 'scam'
   | 'smartphone'
-  | 'videos'
+  | 'care-map'
   | 'learning'
   | 'rights';
 
@@ -26,6 +26,7 @@ export interface ChatMessage {
   role: 'user' | 'model';
   text: string;
   timestamp: number;
+  sources?: Array<{ title: string; uri: string }>;
 }
 
 export interface PhoneStepMockup {
@@ -79,19 +80,6 @@ export interface ScamScenario {
   recommendedAction: BilingualText;
 }
 
-export interface VideoTutorialItem {
-  id: string;
-  category: 'kaspi' | 'egov' | 'health' | 'smartphone' | 'scam';
-  title: BilingualText;
-  duration: string;
-  description: BilingualText;
-  slides: Array<{
-    heading: BilingualText;
-    body: BilingualText;
-    tip: BilingualText;
-  }>;
-}
-
 export interface QuizQuestion {
   id: string;
   topic: BilingualText;
@@ -108,4 +96,85 @@ export interface LearningProgressState {
   scamQuizScore: number;
   scamAnsweredIds: string[];
   knowledgeTestScore: number | null;
+}
+
+export type CareCategory =
+  | 'charity'
+  | 'volunteer_org'
+  | 'social_center'
+  | 'elderly_org'
+  | 'med_social'
+  | 'aid_point'
+  | 'public_assoc';
+
+export type KyzylordaDistrict =
+  | 'Қызылорда қаласы'
+  | 'Арал ауданы'
+  | 'Қазалы ауданы'
+  | 'Қармақшы ауданы'
+  | 'Жалағаш ауданы'
+  | 'Сырдария ауданы'
+  | 'Шиелі ауданы'
+  | 'Жаңақорған ауданы'
+  | 'Байқоңыр';
+
+export type CareHelpType =
+  | 'food'
+  | 'medicine'
+  | 'housework'
+  | 'social_support'
+  | 'medical_escort'
+  | 'other';
+
+export interface CareOrganization {
+  id: string;
+  name: string;
+  category: CareCategory;
+  district: KyzylordaDistrict;
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  workingHours: string;
+  services: string[];
+  beneficiaries: string;
+  websiteUrl: string;
+  logoUrl: string;
+  isSample: boolean;
+  persistedInDb?: boolean;
+}
+
+export interface ApprovedVolunteer {
+  id: string;
+  displayName: string;
+  cityDistrict: string;
+  lat: number;
+  lng: number;
+  helpTypes: CareHelpType[];
+  availability: string;
+  isSample: boolean;
+}
+
+export interface HelpRequestRecord {
+  id: string;
+  fullName: string;
+  phone: string;
+  location: string;
+  helpType: CareHelpType;
+  comment: string;
+  targetOrganizationId: string;
+  targetOrganizationName: string;
+  status: 'pending' | 'forwarded' | 'completed' | 'archived';
+  createdAtMs?: number;
+}
+
+export interface VolunteerApplicationRecord {
+  id: string;
+  fullName: string;
+  phone: string;
+  cityDistrict: string;
+  helpTypes: CareHelpType[];
+  availability: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAtMs?: number;
 }

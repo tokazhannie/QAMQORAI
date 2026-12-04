@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "CareOrganization": {
+      "title": "CareOrganization",
+      "description": "Verified or demo-labeled social care organization, foundation, volunteer group, or medical-social center in Kyzylorda city and oblast.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full organization name",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "description": "Organization category key",
+          "enum": [
+            "charity",
+            "volunteer_org",
+            "social_center",
+            "elderly_org",
+            "med_social",
+            "aid_point",
+            "public_assoc"
+          ],
+          "maxLength": 32
+        },
+        "district": {
+          "type": "string",
+          "description": "Kyzylorda city or oblast district",
+          "enum": [
+            "Қызылорда қаласы",
+            "Арал ауданы",
+            "Қазалы ауданы",
+            "Қармақшы ауданы",
+            "Жалағаш ауданы",
+            "Сырдария ауданы",
+            "Шиелі ауданы",
+            "Жаңақорған ауданы",
+            "Байқоңыр"
+          ],
+          "maxLength": 64
+        },
+        "address": {
+          "type": "string",
+          "description": "Street address or locality in Kyzylorda",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate for Leaflet marker"
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate for Leaflet marker"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number or empty when unknown",
+          "maxLength": 60
+        },
+        "workingHours": {
+          "type": "string",
+          "description": "Working hours text or empty when unknown",
+          "maxLength": 120
+        },
+        "services": {
+          "type": "array",
+          "description": "List of social aid services provided (max 10 items)"
+        },
+        "beneficiaries": {
+          "type": "string",
+          "description": "Eligible recipient groups",
+          "maxLength": 200
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "Official website or social link",
+          "maxLength": 250
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Logo or photo URL",
+          "maxLength": 300
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether this record is a demonstration placeholder labeled Үлгі дерек"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "district",
+        "address",
+        "lat",
+        "lng",
+        "phone",
+        "workingHours",
+        "services",
+        "beneficiaries",
+        "websiteUrl",
+        "logoUrl",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApprovedVolunteer": {
+      "title": "ApprovedVolunteer",
+      "description": "Admin-verified volunteer entry displayed publicly on the map without private PII.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "Publicly shown volunteer display name",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "cityDistrict": {
+          "type": "string",
+          "description": "City or oblast district",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number",
+          "description": "District center latitude"
+        },
+        "lng": {
+          "type": "number",
+          "description": "District center longitude"
+        },
+        "helpTypes": {
+          "type": "array",
+          "description": "Selected help types offered by the volunteer (max 6)"
+        },
+        "availability": {
+          "type": "string",
+          "description": "Volunteer availability schedule",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Whether this record is a sample entry"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server approval timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "displayName",
+        "cityDistrict",
+        "lat",
+        "lng",
+        "helpTypes",
+        "availability",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HelpRequest": {
+      "title": "HelpRequest",
+      "description": "Private help request submitted by an elderly citizen or caregiver, visible strictly to verified admins.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Requester full name (PII)",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Requester phone number (PII)",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "description": "Requester address or neighborhood (PII)",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "helpType": {
+          "type": "string",
+          "description": "Requested aid category",
+          "enum": [
+            "food",
+            "medicine",
+            "housework",
+            "social_support",
+            "medical_escort",
+            "other"
+          ],
+          "maxLength": 32
+        },
+        "comment": {
+          "type": "string",
+          "description": "Short explanation of needed support",
+          "maxLength": 500
+        },
+        "targetOrganizationId": {
+          "type": "string",
+          "description": "Optional Firestore organization ID if directed to a specific organization",
+          "maxLength": 128
+        },
+        "targetOrganizationName": {
+          "type": "string",
+          "description": "Target organization name or Admin dispatch",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "description": "Moderation and dispatch status",
+          "enum": [
+            "pending",
+            "forwarded",
+            "completed",
+            "archived"
+          ],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server submission timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server status update timestamp"
+        }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "location",
+        "helpType",
+        "comment",
+        "targetOrganizationId",
+        "targetOrganizationName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VolunteerApplication": {
+      "title": "VolunteerApplication",
+      "description": "Private volunteer registration submitted for admin verification (PII isolated).",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Applicant full name (PII)",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Applicant phone number (PII)",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "cityDistrict": {
+          "type": "string",
+          "description": "City or oblast district",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "helpTypes": {
+          "type": "array",
+          "description": "Selected help types offered by the applicant (max 6)"
+        },
+        "availability": {
+          "type": "string",
+          "description": "Preferred schedule or availability",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "description": "Verification status",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server submission timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server review timestamp"
+        }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "cityDistrict",
+        "helpTypes",
+        "availability",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account registry keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified Google email address",
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Admin display name",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/care_organizations/{orgId}": {
+      "schema": {
+        "$ref": "#/entities/CareOrganization"
+      },
+      "description": "Public care organizations directory for Kyzylorda city and oblast."
+    },
+    "/approved_volunteers/{volId}": {
+      "schema": {
+        "$ref": "#/entities/ApprovedVolunteer"
+      },
+      "description": "Admin-verified volunteers shown on the map without exposing private contact PII."
+    },
+    "/help_requests/{reqId}": {
+      "schema": {
+        "$ref": "#/entities/HelpRequest"
+      },
+      "description": "PII-protected help requests submitted by users, readable and manageable strictly by admins."
+    },
+    "/volunteer_applications/{appId}": {
+      "schema": {
+        "$ref": "#/entities/VolunteerApplication"
+      },
+      "description": "PII-protected volunteer applications awaiting admin verification."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin registry for RBAC authorization."
+    }
+  }
+}
